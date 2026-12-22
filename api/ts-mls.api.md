@@ -1691,6 +1691,12 @@ export type PublicMessageInfoMemberOther = {
 // @public (undocumented)
 export type RatchetTree = (Node_2 | undefined)[];
 
+// @public
+export const ratchetTreeDecoder: Decoder<RatchetTree>;
+
+// @public
+export const ratchetTreeEncoder: Encoder<RatchetTree>;
+
 // @public (undocumented)
 export interface Reinit {
     // (undocumented)

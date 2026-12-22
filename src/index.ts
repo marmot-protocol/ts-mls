@@ -251,6 +251,8 @@ export {
   type NodeLeaf,
   type NodeParent,
   type RatchetTree,
+  ratchetTreeEncoder,
+  ratchetTreeDecoder,
   getCredentialFromLeafIndex,
 } from "./ratchetTree.js"
 

@@ -1,4 +1,4 @@
-import { ratchetTreeEncoder, ratchetTreeDecoder, RatchetTree } from "../../src/ratchetTree.js"
+import { ratchetTreeEncoder, ratchetTreeDecoder, RatchetTree } from "../../src/index.js"
 import { ciphersuites } from "../../src/crypto/ciphersuite.js"
 import { protocolVersions } from "../../src/protocolVersion.js"
 import { defaultCredentialTypes } from "../../src/defaultCredentialType.js"
