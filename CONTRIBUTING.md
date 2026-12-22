@@ -1,163 +1,48 @@
-# Contributing to ts-mls
+# Contributing TS-MLS features for Marmot
 
-Thank you for your interest in contributing to ts-mls! This document outlines the development setup and the checks that need to pass for contributions to be accepted.
+[LukaJCB/ts-mls](https://github.com/LukaJCB/ts-mls) is the authoritative source for TS-MLS, its API, documentation, and releases. This fork develops features that Marmot libraries need and prepares them for upstream review. For general TS-MLS contributions, follow the [upstream contribution guide](https://github.com/LukaJCB/ts-mls/blob/main/CONTRIBUTING.md).
 
-## Repository Setup
+## Find or start a feature
 
-### Prerequisites
+Check the [Marmot feature list](README.md#marmot-features), upstream code, issues, and pull requests for existing work. Reuse the dedicated feature branch when one exists.
 
-- Node.js (version 20 or higher required)
-- pnpm
+For a fresh checkout, use the pnpm version specified in `package.json` and configure both remotes.
 
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/LukaJCB/ts-mls.git
-   cd ts-mls
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   pnpm install
-   ```
-
-### Project Structure
-
-- `src/` - Main TypeScript source code
-- `test/` - Test files including unit tests and scenario tests
-- `docs/` - Documentation files with code examples
-- `test_vectors/` - MLS provided test vector files
-
-## Development Workflow
-
-### Building the Project
-
-To build the TypeScript code:
-
-```bash
-pnpm build
+```sh
+git clone https://github.com/marmot-protocol/ts-mls.git
+cd ts-mls
+git remote add upstream https://github.com/LukaJCB/ts-mls.git
+git fetch upstream
 ```
 
-This compiles the TypeScript source code in `src/` to JavaScript in `dist/`.
+Start each new feature from `upstream/main` so it can be reviewed independently. Replace `feat/example` with a descriptive branch name.
 
-### Running Tests
-
-To run all tests:
-
-```bash
-pnpm test
+```sh
+git fetch origin
+git fetch upstream
+git switch --no-track -c feat/example upstream/main
+pnpm install --frozen-lockfile
 ```
 
-To run the tests in a real browser (Vitest Browser Mode via Playwright):
+Keep the library change reusable. Put Marmot-specific policy in the downstream library that needs it. Reserve this fork’s `main` for combining features, testing their interactions, and documenting the fork.
 
-```bash
-pnpm playwright:install
+## Verify the change
 
-pnpm test:browser
-```
+- Follow [upstream conventions](https://github.com/LukaJCB/ts-mls/blob/main/CONTRIBUTING.md). Include focused tests and documentation on the feature branch.
+- For wire-format changes, check interoperability against independent test vectors or another MLS implementation.
+- If the public API changes, run `pnpm api:extract` and review the generated API report.
+- Run `pnpm verify`. For browser-facing changes, install browsers with `pnpm playwright:install` and run `pnpm test:browser`.
 
-To run a specific test by name:
+## Coordinate upstream review
 
-```bash
-pnpm test -- --t "Large Group, Full Lifecycle"
-```
+Review the committed changes with `git diff upstream/main...HEAD`. Before pushing to an existing branch, check whether it is the source of an open PR. Pushing to that branch updates the PR.
 
-The test suite contains:
+**Get explicit approval from the Marmot project owner before opening any upstream PR on behalf of this fork, including a draft or replacement.** Share the proposed diff, target branch, test results, skipped checks, and known limitations. Approval to push a feature branch or integrate it into Marmot does not authorize an upstream PR.
 
-- The `/codec` directory with unit tests for the codecs defined in the MLS spec (mostly roundtrip tests that encode and then decode a value)
-- The `/crypto` directory with unit tests for various cryptographic operations
-- The `/scenario` directory with scenario tests that simulate real-world MLS usage patterns
-- The `/test_vectors` directory for MLS provided test vector validation
+## Use the feature downstream
 
-### Code Formatting
+Integrate tested changes into this fork’s `main` and verify the combined behavior. Some features were split into branches after landing on `main`, so check what is already present before applying changes. Update the README with the feature branch and verified upstream status.
 
-The project uses Prettier for code formatting.
+Give downstream Marmot projects the tested commit SHA, configuration requirements, and compatibility notes. When an upstream release includes equivalent support, verify it against Marmot’s tests, switch downstream projects to that release, and retire the redundant fork changes.
 
-To format all files:
-
-```bash
-pnpm format
-```
-
-To check if files are properly formatted:
-
-```bash
-pnpm format:check
-```
-
-### Documentation Verification
-
-To verify that code examples in documentation compile correctly:
-
-```bash
-pnpm verify-docs
-```
-
-This checks all markdown files in the `docs/` directory and the `README.md` for valid TypeScript code examples.
-
-### Dependency Analysis
-
-To check for circular dependencies:
-
-```bash
-npx verify-madge
-```
-
-This ensures the codebase doesn't have circular import dependencies.
-
-## Verification Process
-
-Before submitting a pull request, all checks must pass. The complete verification process can be run with:
-
-```bash
-pnpm verify
-```
-
-This command runs all the previously mentioned checks in sequence:
-
-1. **Build Check** (`pnpm build`)
-2. **Format Check** (`pnpm format:check`)
-3. **Documentation Verification** (`pnpm verify-docs`)
-4. **Circular Dependency Check** (`pnpm verify-madge`)
-5. **Test Suite** (`pnpm test`)
-
-## Releasing a new version
-
-Releases are made via GitHub Actions and we utilize pnpm provenance, meaning that the release is signed by Sigstore public good servers and logged in a public ledger, where users can verify the build information on the Transparency Log. To generate a new release run:
-
-```bash
-pnpm version patch
-
-git push --follow-tags
-```
-
-## Making Changes
-
-### Code Style Guidelines
-
-- Use TypeScript for all new code
-- Follow the existing code style and formatting
-- Add type annotations for any `export`ed function or value.
-
-### Testing
-
-- Add unit tests for new functionality
-- Ensure all existing tests continue to pass
-
-### Documentation
-
-- Update relevant documentation files
-- Ensure code examples compile and run correctly
-
-## Submitting Changes
-
-1. Create a feature branch from the main branch
-2. Make your changes following the guidelines above
-3. Run the complete verification process: `pnpm verify`
-4. Ensure all checks pass
-5. Submit a pull request with a clear description of your changes
-
-Thank you for contributing to ts-mls!
+TS-MLS releases come from upstream. Do not bump the library version, create release tags, or publish packages from this fork.
