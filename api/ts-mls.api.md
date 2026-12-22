@@ -1124,6 +1124,9 @@ export type LeafNodeUpdate = LeafNode & {
 };
 
 // @public (undocumented)
+export function leafToNodeIndex(leafIndex: LeafIndex): NodeIndex;
+
+// @public (undocumented)
 export interface Lifetime {
     // (undocumented)
     notAfter: bigint;
@@ -1250,6 +1253,9 @@ export const nobleCryptoProvider: CryptoProvider;
 // @public (undocumented)
 type Node_2 = NodeParent | NodeLeaf;
 export { Node_2 as Node }
+
+// @public (undocumented)
+export type NodeIndex = Brand<number, "NodeIndex">;
 
 // @public (undocumented)
 export type NodeLeaf = {

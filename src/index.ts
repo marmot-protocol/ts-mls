@@ -219,7 +219,7 @@ export { nodeTypes } from "./nodeType.js"
 
 export { leafNodeSources, type LeafNodeSourceName, type LeafNodeSourceValue } from "./leafNodeSource.js"
 
-export { type LeafIndex } from "./treemath.js"
+export { type LeafIndex, type NodeIndex, leafToNodeIndex } from "./treemath.js"
 
 export {
   type Node,
