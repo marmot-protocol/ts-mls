@@ -6,7 +6,7 @@ import { CiphersuiteImpl } from "./crypto/ciphersuite.js"
 import { deriveSecret, Kdf } from "./crypto/kdf.js"
 import { Signature, signWithLabel, verifyWithLabel } from "./crypto/signature.js"
 import { extensionEncoder, findExtension, GroupInfoExtension, groupInfoExtensionDecoder } from "./extension.js"
-import { groupContextDecoder, groupContextEncoder, extractEpochSecret, GroupContext } from "./groupContext.js"
+import { groupContextDecoder, groupContextEncoder, GroupContext } from "./groupContext.js"
 import { ratchetTreeDecoder, RatchetTree } from "./ratchetTree.js"
 import { defaultExtensionTypes } from "./defaultExtensionType.js"
 import { CodecError } from "./mlsError.js"
@@ -73,12 +73,9 @@ export function verifyGroupInfoSignature(gi: GroupInfo, publicKey: Uint8Array, s
 
 export async function verifyGroupInfoConfirmationTag(
   gi: GroupInfo,
-  joinerSecret: Uint8Array,
-  pskSecret: Uint8Array,
+  key: Uint8Array,
   cs: CiphersuiteImpl,
 ): Promise<boolean> {
-  const epochSecret = await extractEpochSecret(gi.groupContext, joinerSecret, cs.kdf, pskSecret)
-  const key = await deriveSecret(epochSecret, "confirm", cs.kdf)
   return cs.hash.verifyMac(key, gi.confirmationTag, gi.groupContext.confirmedTranscriptHash)
 }
 

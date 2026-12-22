@@ -21,6 +21,7 @@ export {
 
 export {
   createGroup,
+  inspectWelcome,
   joinGroup,
   joinGroupWithExtensions,
   clientStateDecoder,

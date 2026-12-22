@@ -1,3 +1,5 @@
+import { extractEpochSecret } from "../../src/groupContext.js"
+import { deriveSecret } from "../../src/crypto/kdf.js"
 import { CiphersuiteImpl } from "../../src/crypto/ciphersuite.js"
 import { hexToBytes } from "@noble/ciphers/utils.js"
 import json from "../../test_vectors/welcome.json"
@@ -46,7 +48,8 @@ async function testWelcome(
   const gi = await decryptGroupInfo(w, groupSecrets.joinerSecret, pskSecret, impl)
   if (gi === undefined) throw new Error("Could not decrypt group info")
 
-  const tagOk = await verifyGroupInfoConfirmationTag(gi, groupSecrets.joinerSecret, pskSecret, impl)
+  const epochSecret = await extractEpochSecret(gi.groupContext, groupSecrets.joinerSecret, impl.kdf, pskSecret)
+  const tagOk = await verifyGroupInfoConfirmationTag(gi, await deriveSecret(epochSecret, "confirm", impl.kdf), impl)
   expect(tagOk).toBe(true)
 
   const signatureOk = await verifyGroupInfoSignature(gi, hexToBytes(signer_pub), impl.signature)

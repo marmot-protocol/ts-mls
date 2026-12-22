@@ -873,6 +873,18 @@ export type IncomingMessageCallback = (incoming: {
     proposal: ProposalWithSender;
 }) => IncomingMessageAction;
 
+// @public
+export function inspectWelcome(params: {
+    context: MlsContext;
+    welcome: Welcome;
+    keyPackage: KeyPackage;
+    privateKeys: PrivateKeyPackage;
+}): Promise<{
+    groupInfo: GroupInfo;
+    exporterSecret: Uint8Array;
+    hasRatchetTree: boolean;
+}>;
+
 // @public (undocumented)
 export class InternalError extends MlsError {
     constructor(message: string, options?: ErrorOptions);
