@@ -1,5 +1,6 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js"
 import {
+  clientStateDecoder,
   createCommit,
   createGroup,
   defaultCapabilities,
@@ -16,6 +17,7 @@ import {
 } from "../../src/index.js"
 import { testEveryoneCanMessageEveryone } from "./common.js"
 import fixture from "../fixtures/pq-group/openmls.json"
+import reverse from "../fixtures/pq-group/reverse.json"
 
 async function context(id: number) {
   return { cipherSuite: await pqCryptoProvider.getCiphersuiteImpl(id), authService: unsafeTestingAuthenticationService }
@@ -109,4 +111,20 @@ test("joins an OpenMLS group by Welcome and follows its messages and update path
   const app2 = await processMessage({ context: ctx, state, message: privateMessage(fixture.app2) })
   if (app2.kind !== "applicationMessage") throw new Error("Expected application message")
   expect(new TextDecoder().decode(app2.message)).toBe(fixture.app2Plaintext)
+})
+
+// Same OpenMLS revision as above. Alice's test-only state follows her Welcome,
+// application message, self-update and second message. OpenMLS verified both
+// epoch authenticators before replying with its own update and message.
+test("processes the OpenMLS reply to a ts-mls-created group", async () => {
+  const ctx = await context(0x0020)
+  const bytes = hexToBytes(reverse.state)
+  const decoded = clientStateDecoder(bytes, 0)
+  if (!decoded || decoded[1] !== bytes.length) throw new Error("Invalid creator state")
+  const commit = await processMessage({ context: ctx, state: decoded[0], message: privateMessage(reverse.commit) })
+  if (commit.kind !== "newState") throw new Error("Expected commit")
+  expect(bytesToHex(commit.newState.keySchedule.epochAuthenticator)).toBe(reverse.epochAuthenticator)
+  const app = await processMessage({ context: ctx, state: commit.newState, message: privateMessage(reverse.app) })
+  if (app.kind !== "applicationMessage") throw new Error("Expected application message")
+  expect(new TextDecoder().decode(app.message)).toBe("openmls joined via a ts-mls welcome")
 })
