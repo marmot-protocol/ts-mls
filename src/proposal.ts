@@ -1,5 +1,5 @@
 import { uint16Decoder, uint32Decoder, uint16Encoder, uint32Encoder } from "./codec/number.js"
-import { Decoder, flatMapDecoder, mapDecoder, mapDecoders, orDecoder } from "./codec/tlsDecoder.js"
+import { Decoder, flatMapDecoder, mapDecoder, mapDecoders, orDecoder, succeedDecoder } from "./codec/tlsDecoder.js"
 import { contramapBufferEncoder, contramapBufferEncoders, Encoder } from "./codec/tlsEncoder.js"
 import { varLenDataDecoder, varLenTypeDecoder, varLenDataEncoder, varLenTypeEncoder } from "./codec/variableLength.js"
 import { extensionEncoder, GroupContextExtension, groupContextExtensionDecoder } from "./extension.js"
@@ -13,6 +13,8 @@ import {
 } from "./defaultProposalType.js"
 import { protocolVersionDecoder, protocolVersionEncoder, ProtocolVersionValue } from "./protocolVersion.js"
 import { leafNodeUpdateDecoder, leafNodeEncoder, LeafNodeUpdate } from "./leafNode.js"
+import { selfRemoveProposalType } from "./selfRemove.js"
+import { UsageError } from "./mlsError.js"
 
 /** @public */
 export interface Add {
@@ -129,6 +131,17 @@ export interface ProposalGroupContextExtensions {
   groupContextExtensions: GroupContextExtensions
 }
 
+/**
+ * The `self_remove` proposal defined in draft-ietf-mls-extensions. The body is
+ * empty — the leaving member is the proposal's MLS sender — so it MUST be
+ * committed by reference (preserving the sender) by another member.
+ *
+ * @public
+ */
+export interface ProposalSelfRemove {
+  proposalType: typeof selfRemoveProposalType
+}
+
 /** @public */
 export interface ProposalCustom {
   proposalType: number
@@ -146,11 +159,16 @@ export type DefaultProposal =
   | ProposalGroupContextExtensions
 
 /** @public */
-export type Proposal = DefaultProposal | ProposalCustom
+export type Proposal = DefaultProposal | ProposalSelfRemove | ProposalCustom
 
 /** @public */
 export function isDefaultProposal(p: Proposal): p is DefaultProposal {
   return isDefaultProposalTypeValue(p.proposalType)
+}
+
+/** @public */
+export function isSelfRemoveProposal(p: Proposal): p is ProposalSelfRemove {
+  return p.proposalType === selfRemoveProposalType && !("proposalData" in p)
 }
 
 const proposalAddEncoder: Encoder<ProposalAdd> = contramapBufferEncoders(
@@ -193,8 +211,19 @@ const proposalCustomEncoder: Encoder<ProposalCustom> = contramapBufferEncoders(
   (p) => [p.proposalType, p.proposalData] as const,
 )
 
+// self_remove has an empty body: just the proposal type, no length-prefixed data.
+const proposalSelfRemoveEncoder: Encoder<ProposalSelfRemove> = contramapBufferEncoder(
+  uint16Encoder,
+  (p) => p.proposalType,
+)
+
 export const proposalEncoder: Encoder<Proposal> = (p) => {
-  if (!isDefaultProposal(p)) return proposalCustomEncoder(p)
+  if (!isDefaultProposal(p)) {
+    if (isSelfRemoveProposal(p)) return proposalSelfRemoveEncoder(p)
+    if (p.proposalType === selfRemoveProposalType)
+      throw new UsageError("Cannot encode custom proposal with the self_remove proposal type")
+    return proposalCustomEncoder(p)
+  }
 
   switch (p.proposalType) {
     case defaultProposalTypes.add:
@@ -256,6 +285,11 @@ function proposalCustomDecoder(proposalType: number): Decoder<ProposalCustom> {
   return mapDecoder(varLenDataDecoder, (proposalData) => ({ proposalType, proposalData }))
 }
 
+// self_remove has an empty body, so it decodes from zero further bytes.
+const proposalSelfRemoveDecoder: Decoder<ProposalSelfRemove> = succeedDecoder({
+  proposalType: selfRemoveProposalType,
+})
+
 export const proposalDecoder: Decoder<Proposal> = orDecoder(
   flatMapDecoder(decodeDefaultProposalTypeValue, (proposalType): Decoder<Proposal> => {
     switch (proposalType) {
@@ -275,5 +309,8 @@ export const proposalDecoder: Decoder<Proposal> = orDecoder(
         return proposalGroupContextExtensionsDecoder
     }
   }),
-  flatMapDecoder(uint16Decoder, (n) => proposalCustomDecoder(n)),
+  flatMapDecoder(uint16Decoder, (n): Decoder<Proposal> => {
+    if (n === selfRemoveProposalType) return proposalSelfRemoveDecoder
+    return proposalCustomDecoder(n)
+  }),
 )

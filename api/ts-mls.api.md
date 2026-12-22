@@ -273,6 +273,13 @@ export function createProposal(params: {
     authenticatedData?: Uint8Array;
 }): Promise<CreateMessageResult>;
 
+// @public
+export function createSelfRemoveProposal(params: {
+    context: MlsContext;
+    state: ClientState;
+    authenticatedData?: Uint8Array;
+}): Promise<CreateMessageResult>;
+
 // @public (undocumented)
 export function createUpdateProposal(params: {
     context: MlsContext;
@@ -888,6 +895,9 @@ export function isDefaultExtension(e: Extension): e is DefaultExtension;
 export function isDefaultProposal(p: Proposal): p is DefaultProposal;
 
 // @public (undocumented)
+export function isSelfRemoveProposal(p: Proposal): p is ProposalSelfRemove;
+
+// @public (undocumented)
 export function joinGroup(params: {
     context: MlsContext;
     welcome: Welcome;
@@ -1383,7 +1393,7 @@ export function processPublicMessage(params: {
 }): Promise<NewStateWithActionTaken>;
 
 // @public (undocumented)
-export type Proposal = DefaultProposal | ProposalCustom;
+export type Proposal = DefaultProposal | ProposalSelfRemove | ProposalCustom;
 
 // @public (undocumented)
 export interface ProposalAdd {
@@ -1464,6 +1474,12 @@ export interface ProposalRemove {
     proposalType: typeof defaultProposalTypes.remove;
     // (undocumented)
     remove: Remove;
+}
+
+// @public
+export interface ProposalSelfRemove {
+    // (undocumented)
+    proposalType: typeof selfRemoveProposalType;
 }
 
 // @public (undocumented)
@@ -1674,6 +1690,9 @@ export interface SecretTreeNode {
     // (undocumented)
     handshake: GenerationSecret;
 }
+
+// @public
+export const selfRemoveProposalType = 10;
 
 // @public (undocumented)
 export type Sender = SenderMember | SenderNonMember;

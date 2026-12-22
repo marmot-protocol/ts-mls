@@ -49,6 +49,7 @@ import {
   ExternalInit,
   GroupContextExtensions,
   isDefaultProposal,
+  isSelfRemoveProposal,
   Proposal,
   ProposalAdd,
   ProposalGroupContextExtensions,
@@ -354,6 +355,7 @@ function preprocessProposals(
   const adds = new Array<{ keyPackage: KeyPackage; authenticated: boolean; sentByClient: boolean }>()
   const leafChanges = new Map<LeafIndex, LeafChange>()
   const removals = new Set<LeafIndex>()
+  const selfRemovals = new Set<LeafIndex>()
   const psks = new Array<PSK>()
   const pskIds = new Set<string>()
   const allProposals = new Array<CommitProposals>()
@@ -428,7 +430,29 @@ function preprocessProposals(
       }
     } else {
       nonDefaultProposalTypes.add(proposal.proposalType)
+      if (isSelfRemoveProposal(proposal)) handleSelfRemove(inline, senderLeafIndex)
     }
+  }
+
+  // self_remove (draft-ietf-mls-extensions) has an empty body: the leaving member
+  // is the proposal's sender, so it must be committed by reference by another
+  // member. The sender's leaf is removed exactly like a Remove proposal target
+  function handleSelfRemove(inline: boolean, senderLeafIndex: number | undefined) {
+    if (inline || senderLeafIndex === undefined || senderLeafIndex === committerLeafIndex)
+      throw new ValidationError("self_remove proposal must be committed by reference by another member")
+
+    const leafIndex = toLeafIndex(senderLeafIndex)
+    if (tree[leafToNodeIndex(leafIndex)] === undefined)
+      throw new ValidationError("self_remove proposal targets an empty leaf node")
+
+    if (selfRemovals.has(leafIndex))
+      throw new ValidationError("Commit cannot contain multiple self_remove proposals for the same leaf")
+    selfRemovals.add(leafIndex)
+
+    if (leafChanges.has(leafIndex) || removals.has(leafIndex))
+      throw new ValidationError("Commit cannot contain a self_remove and a remove/update for the same leaf")
+
+    removals.add(leafIndex)
   }
 
   for (const proposal of proposals) {
