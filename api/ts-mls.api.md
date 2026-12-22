@@ -729,6 +729,9 @@ export interface GroupContext {
 }
 
 // @public (undocumented)
+export const groupContextEncoder: Encoder<GroupContext>;
+
+// @public (undocumented)
 export type GroupContextExtension = ExtensionRequiredCapabilities | ExtensionExternalSenders | CustomExtension;
 
 // @public (undocumented)
