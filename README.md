@@ -9,6 +9,9 @@ All changes below are included in this fork’s `main` branch.
 | Feature                                                                         | Marmot branch                           | Upstream status                                             |
 | ------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- |
 | [Application data dictionary and update proposals](docs/21-app-data-updates.md) | [`feat/app-data-update`][app]           | [PR #547](https://github.com/LukaJCB/ts-mls/pull/547) open  |
+| Public ratchet tree encoder and decoder                                         | [`feat/ratchet-tree-codec`][codec]      | Fork only                                                   |
+| Welcome inspection before fetching an out-of-band tree                          | [`feat/inspect-welcome`][inspect]       | Fork only                                                   |
+| OpenMLS reply to a TS-MLS-created group (suite `0x0020`)                        | [`test/pq-reverse-interop`][reverse]    | Builds on the opt-in PQ branch                              |
 | Self-removal proposals committed by another group member                        | [`feat/self-remove`][remove]            | Fork only                                                   |
 | Public `GroupContext` encoder                                                   | [`feat/group-context-encoder`][context] | Fork only                                                   |
 | Authenticated `GroupInfo` when joining via a Welcome                            | [`feat/welcome-group-info`][welcome]    | Fork only                                                   |
@@ -25,3 +28,6 @@ All changes below are included in this fork’s `main` branch.
 [reinit]: https://github.com/marmot-protocol/ts-mls/tree/feat/custom-suite-reinit
 [pq]: https://github.com/marmot-protocol/ts-mls/tree/feat/opt-in-pq-suites
 [zero]: https://github.com/marmot-protocol/ts-mls/tree/test/optional-zero
+[codec]: https://github.com/marmot-protocol/ts-mls/tree/feat/ratchet-tree-codec
+[inspect]: https://github.com/marmot-protocol/ts-mls/tree/feat/inspect-welcome
+[reverse]: https://github.com/marmot-protocol/ts-mls/tree/test/pq-reverse-interop

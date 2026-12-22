@@ -4,19 +4,25 @@ import {
   defaultCredentialTypes,
   defaultProposalTypes,
   generateKeyPackage,
-  getCiphersuiteImpl,
+  defaultCapabilities,
+  encode,
+  mlsExporter,
+  pqCryptoProvider,
+  ratchetTreeDecoder,
+  ratchetTreeEncoder,
   inspectWelcome,
   joinGroup,
   unsafeTestingAuthenticationService,
 } from "../../src/index.js"
 
-async function invitation(ratchetTreeExtension: boolean) {
-  const cipherSuite = await getCiphersuiteImpl("MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519")
+async function invitation(ratchetTreeExtension: boolean, suiteId = 1) {
+  const cipherSuite = await pqCryptoProvider.getCiphersuiteImpl(suiteId)
   const context = { cipherSuite, authService: unsafeTestingAuthenticationService }
   const member = (id: number) =>
     generateKeyPackage({
       credential: { credentialType: defaultCredentialTypes.basic, identity: new Uint8Array([id]) },
       cipherSuite,
+      capabilities: { ...defaultCapabilities(), ciphersuites: [cipherSuite.id] },
     })
   const alice = await member(1)
   const bob = await member(2)
@@ -58,4 +64,18 @@ test("rejects a mismatched suite and a corrupted Welcome", async () => {
   await expect(inspectWelcome({ ...params, welcome })).rejects.toThrow("cipher suite mismatch")
   params.welcome.encryptedGroupInfo.fill(0)
   await expect(inspectWelcome(params)).rejects.toThrow()
+})
+
+test.each([0x0001, 0x0020])("joins with an out-of-band tree for suite %i", async (id) => {
+  const { params, newState } = await invitation(false, id)
+  const { exporterSecret, hasRatchetTree } = await inspectWelcome(params)
+  expect(hasRatchetTree).toBe(false)
+  const treeKey = (secret: Uint8Array) =>
+    mlsExporter(secret, "marmot", new TextEncoder().encode("ratchet-tree-v1"), 32, params.context.cipherSuite)
+  expect(await treeKey(exporterSecret)).toEqual(await treeKey(newState.keySchedule.exporterSecret))
+  const bytes = encode(ratchetTreeEncoder, newState.ratchetTree)
+  const decoded = ratchetTreeDecoder(bytes, 0)
+  if (!decoded || decoded[1] !== bytes.length) throw new Error("Invalid standalone ratchet tree")
+  const joined = await joinGroup({ ...params, ratchetTree: decoded[0] })
+  expect(joined.keySchedule.epochAuthenticator).toEqual(newState.keySchedule.epochAuthenticator)
 })
