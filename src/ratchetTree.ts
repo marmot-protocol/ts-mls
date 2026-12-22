@@ -137,9 +137,11 @@ function findLastNonBlankNodeIndex(tree: RatchetTree): number {
   return lastNonBlank
 }
 
+/** Encodes an MLS ratchet tree for out-of-band transport. @public */
 export const ratchetTreeEncoder: Encoder<RatchetTree> = (tree) =>
   varLenTypeEncoder(optionalEncoder(nodeEncoder), findLastNonBlankNodeIndex(tree) + 1)(tree)
 
+/** Decodes a ratchet tree. Check the returned offset against the input length for a standalone tree. @public */
 export const ratchetTreeDecoder: Decoder<RatchetTree> = mapDecoder(
   varLenTypeDecoder(optionalDecoder(nodeDecoder)),
   extendRatchetTree,
