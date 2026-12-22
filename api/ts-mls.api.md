@@ -934,6 +934,7 @@ export function joinGroupFromReinit(params: {
 
 // @public (undocumented)
 export interface JoinGroupResult {
+    groupInfo: GroupInfo;
     // (undocumented)
     groupInfoExtensions: GroupInfoExtension[];
     // (undocumented)
