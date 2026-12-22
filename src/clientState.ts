@@ -11,7 +11,7 @@ import {
   isRequiredCapabilitiesExtension,
 } from "./extension.js"
 import { createConfirmationTag, FramedContentCommit } from "./framedContent.js"
-import { groupContextDecoder, GroupContext, groupContextEncoder } from "./groupContext.js"
+import { extractEpochSecret, groupContextDecoder, GroupContext, groupContextEncoder } from "./groupContext.js"
 import {
   GroupInfo,
   ratchetTreeFromExtension,
@@ -848,6 +848,92 @@ export interface JoinGroupResult {
   groupInfo: GroupInfo
 }
 
+interface WelcomeParams {
+  context: MlsContext
+  welcome: Welcome
+  keyPackage: KeyPackage
+  privateKeys: PrivateKeyPackage
+}
+
+async function openWelcome(
+  params: WelcomeParams & {
+    resumingFromState?: ClientState
+    expectedResumptionPskUsage?: ResumptionPSKUsageValue
+  },
+) {
+  const { context, welcome, keyPackage, privateKeys, resumingFromState } = params
+  const cs = context.cipherSuite
+  const pskSearch = makePskIndex(resumingFromState, context.externalPsks ?? {})
+  const keyPackageRef = await makeKeyPackageRef(keyPackage, cs.hash)
+  const privKey = await cs.hpke.importPrivateKey(privateKeys.initPrivateKey)
+  const groupSecrets = await decryptGroupSecrets(privKey, keyPackageRef, welcome, cs.hpke)
+
+  if (groupSecrets === undefined) throw new CodecError("Could not decode group secrets")
+
+  let pskSecret: Uint8Array | undefined
+  try {
+    const resumptionPsk = groupSecrets.psks.find((id) => id.psktype === pskTypes.resumption)
+    if (params.expectedResumptionPskUsage !== undefined) {
+      if (resumptionPsk === undefined) throw new ValidationError("Missing required resumption PSK")
+      if (resumptionPsk.usage !== params.expectedResumptionPskUsage)
+        throw new ValidationError("Resumption PSK usage mismatch")
+    }
+
+    const zeroes: Uint8Array = new Uint8Array(cs.kdf.size)
+
+    pskSecret = await accumulatePskSecret(groupSecrets.psks, pskSearch, cs, zeroes, resumingFromState !== undefined)
+
+    const gi = await decryptGroupInfo(welcome, groupSecrets.joinerSecret, pskSecret, cs)
+    if (gi === undefined) throw new CodecError("Could not decode group info")
+
+    return { gi, groupSecrets, pskSecret, resumptionPsk }
+  } catch (error) {
+    zeroOutUint8Array(groupSecrets.joinerSecret)
+    if (groupSecrets.pathSecret) zeroOutUint8Array(groupSecrets.pathSecret)
+    if (pskSecret) zeroOutUint8Array(pskSecret)
+    throw error
+  }
+}
+
+/**
+ * Opens a Welcome without joining or consuming the KeyPackage. Resumption PSKs are unsupported.
+ * The signer and tree are unverified. Use the exporter secret only to retrieve the out-of-band
+ * tree, then discard it and call joinGroup with that tree before trusting any group data.
+ * @public
+ */
+export async function inspectWelcome(params: {
+  context: MlsContext
+  welcome: Welcome
+  keyPackage: KeyPackage
+  privateKeys: PrivateKeyPackage
+}): Promise<{ groupInfo: GroupInfo; exporterSecret: Uint8Array; hasRatchetTree: boolean }> {
+  const { context, welcome, keyPackage, privateKeys } = params
+  const cs = context.cipherSuite
+  if (welcome.cipherSuite !== cs.id || keyPackage.cipherSuite !== cs.id)
+    throw new ValidationError("Welcome cipher suite mismatch")
+  const { gi, groupSecrets, pskSecret } = await openWelcome({ context, welcome, keyPackage, privateKeys })
+  let epochSecret: Uint8Array | undefined
+  let confirmationKey: Uint8Array | undefined
+  try {
+    if (gi.groupContext.cipherSuite !== cs.id) throw new ValidationError("GroupInfo cipher suite mismatch")
+    epochSecret = await extractEpochSecret(gi.groupContext, groupSecrets.joinerSecret, cs.kdf, pskSecret)
+    confirmationKey = await deriveSecret(epochSecret, "confirm", cs.kdf)
+    if (!(await verifyGroupInfoConfirmationTag(gi, confirmationKey, cs)))
+      throw new CryptoVerificationError("Could not verify confirmation tag")
+    return {
+      groupInfo: gi,
+      hasRatchetTree: findExtension(defaultExtensionTypes.ratchet_tree, gi.extensions) !== undefined,
+      exporterSecret: await deriveSecret(epochSecret, "exporter", cs.kdf),
+    }
+  } finally {
+    zeroOutUint8Array(groupSecrets.joinerSecret)
+    if (groupSecrets.pathSecret) zeroOutUint8Array(groupSecrets.pathSecret)
+    zeroOutUint8Array(pskSecret)
+    if (epochSecret) zeroOutUint8Array(epochSecret)
+    if (confirmationKey) zeroOutUint8Array(confirmationKey)
+  }
+}
+
 export async function joinGroupInternal(params: {
   context: MlsContext
   welcome: Welcome
@@ -858,11 +944,9 @@ export async function joinGroupInternal(params: {
   expectedResumptionPskUsage?: ResumptionPSKUsageValue
 }): Promise<JoinGroupResult> {
   const context = params.context
-  const welcome = params.welcome
   const keyPackage = params.keyPackage
   const privateKeys = params.privateKeys
 
-  const pskSearch = makePskIndex(params.resumingFromState, context.externalPsks ?? {})
   const authService = context.authService
   const cs = context.cipherSuite
   const clientConfig = resolveClientConfig(context.clientConfig)
@@ -870,26 +954,7 @@ export async function joinGroupInternal(params: {
   const ratchetTree = params.ratchetTree
   const resumingFromState = params.resumingFromState
 
-  const keyPackageRef = await makeKeyPackageRef(keyPackage, cs.hash)
-  const privKey = await cs.hpke.importPrivateKey(privateKeys.initPrivateKey)
-  const groupSecrets = await decryptGroupSecrets(privKey, keyPackageRef, welcome, cs.hpke)
-
-  if (groupSecrets === undefined) throw new CodecError("Could not decode group secrets")
-
-  const resumptionPsk = groupSecrets.psks.find((id) => id.psktype === pskTypes.resumption)
-  if (params.expectedResumptionPskUsage !== undefined) {
-    if (resumptionPsk === undefined) throw new ValidationError("Missing required resumption PSK")
-    if (resumptionPsk.usage !== params.expectedResumptionPskUsage)
-      throw new ValidationError("Resumption PSK usage mismatch")
-  }
-
-  const zeroes: Uint8Array = new Uint8Array(cs.kdf.size)
-
-  const pskSecret = await accumulatePskSecret(groupSecrets.psks, pskSearch, cs, zeroes, resumingFromState !== undefined)
-
-  const gi = await decryptGroupInfo(welcome, groupSecrets.joinerSecret, pskSecret, cs)
-  if (gi === undefined) throw new CodecError("Could not decode group info")
-
+  const { gi, groupSecrets, pskSecret, resumptionPsk } = await openWelcome(params)
   if (resumptionPsk !== undefined) {
     if (resumingFromState === undefined) throw new ValidationError("No prior state passed for resumption")
 
@@ -991,7 +1056,7 @@ export async function joinGroupInternal(params: {
     cs.kdf,
   )
 
-  const confirmationTagVerified = await verifyGroupInfoConfirmationTag(gi, groupSecrets.joinerSecret, pskSecret, cs)
+  const confirmationTagVerified = await verifyGroupInfoConfirmationTag(gi, keySchedule.confirmationKey, cs)
 
   if (!confirmationTagVerified) throw new CryptoVerificationError("Could not verify confirmation tag")
 
