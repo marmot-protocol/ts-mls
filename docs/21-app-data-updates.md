@@ -160,3 +160,7 @@ const bobDictionary = getAppDataDictionary(bobGroup.groupContext.extensions)
 - **Custom Application Logic**: Override `appDataUpdateCallback` in the `ClientConfig` to implement diff-based or merge semantics for update payloads. Every member must use the same logic, since the resulting dictionary feeds the confirmation tag.
 - **No UpdatePath Required**: Unlike `group_context_extensions` proposals, `app_data_update` proposals do not force an UpdatePath, making dictionary updates cheap.
 - **Interaction with GroupContextExtensions**: A commit may combine a `group_context_extensions` proposal with `app_data_update` proposals, but the GCE proposal must come first. When the group's required capabilities include the `app_data_update` proposal type, a GCE proposal must not add, remove, or modify the `app_data_dictionary` extension.
+
+### Inspecting dictionary entries
+
+For diagnostics, call `appDataDictionaryEntriesDecoder(extensionData, 0)` on the dictionary extension payload. It preserves wire order and duplicate component IDs. Truncated vectors can throw `CodecError`. Reject an undefined result or a decoded byte count different from `extensionData.length`. Use `getAppDataDictionary` for normal processing so ordering and uniqueness are enforced.

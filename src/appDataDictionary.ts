@@ -43,8 +43,16 @@ export type AppDataDictionary = ComponentData[]
 
 export const appDataDictionaryEncoder: Encoder<AppDataDictionary> = varLenTypeEncoder(componentDataEncoder)
 
+/**
+ * Decodes entries in wire order, preserving duplicate component IDs for diagnostics.
+ * Use {@link getAppDataDictionary} for validated application state.
+ *
+ * @public
+ */
+export const appDataDictionaryEntriesDecoder: Decoder<ComponentData[]> = varLenTypeDecoder(componentDataDecoder)
+
 export const appDataDictionaryDecoder: Decoder<AppDataDictionary> = mapDecoderOption(
-  varLenTypeDecoder(componentDataDecoder),
+  appDataDictionaryEntriesDecoder,
   (entries) => (componentDataSortedAndUnique(entries) ? entries : undefined),
 )
 

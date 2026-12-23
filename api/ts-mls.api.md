@@ -20,6 +20,9 @@ export type AeadAlgorithm = "AES128GCM" | "CHACHA20POLY1305" | "AES256GCM";
 export type AppDataDictionary = ComponentData[];
 
 // @public
+export const appDataDictionaryEntriesDecoder: Decoder<ComponentData[]>;
+
+// @public
 export const appDataDictionaryExtensionType = 6;
 
 // @public

@@ -23,6 +23,7 @@ export {
 } from "./proposal.js"
 
 export {
+  appDataDictionaryEntriesDecoder,
   appDataDictionaryExtensionType,
   makeAppDataDictionaryExtension,
   getAppDataDictionary,

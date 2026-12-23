@@ -1,3 +1,4 @@
+import { appDataDictionaryEntriesDecoder } from "../../src/index.js"
 import {
   appDataDictionaryDecoder,
   appDataDictionaryEncoder,
@@ -11,7 +12,7 @@ import { appDataUpdateDecoder, appDataUpdateEncoder, AppDataUpdate } from "../..
 import { proposalDecoder, proposalEncoder, Proposal } from "../../src/proposal.js"
 import { decode } from "../../src/codec/tlsDecoder.js"
 import { encode } from "../../src/codec/tlsEncoder.js"
-import { UsageError } from "../../src/mlsError.js"
+import { CodecError, UsageError } from "../../src/mlsError.js"
 import { createRoundtripTest } from "./roundtrip.js"
 
 describe("ComponentData roundtrip", () => {
@@ -39,6 +40,18 @@ describe("AppDataDictionary roundtrip", () => {
       { componentId: 5, data: new Uint8Array([]) },
       { componentId: 0x8001, data: new Uint8Array([0xde, 0xad]) },
     ])
+  })
+
+  test("raw entries preserve wire order and duplicate IDs while strict decoding rejects them", () => {
+    const entries = [
+      { componentId: 5, data: new Uint8Array([1]) },
+      { componentId: 1, data: new Uint8Array([]) },
+      { componentId: 5, data: new Uint8Array([2]) },
+    ]
+    const bytes = encode(appDataDictionaryEncoder, entries)
+    expect(appDataDictionaryEntriesDecoder(bytes, 0)).toStrictEqual([entries, bytes.length])
+    expect(decode(appDataDictionaryDecoder, bytes)).toBeUndefined()
+    expect(() => decode(appDataDictionaryEntriesDecoder, bytes.slice(0, -1))).toThrow(CodecError)
   })
 
   test("rejects unsorted dictionary", () => {
