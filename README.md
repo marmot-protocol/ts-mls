@@ -16,7 +16,8 @@ All changes below are included in this fork’s `main` branch.
 | Public `GroupContext` encoder                                                   | [`feat/group-context-encoder`][context] | Fork only                                                   |
 | Authenticated `GroupInfo` when joining via a Welcome                            | [`feat/welcome-group-info`][welcome]    | Fork only                                                   |
 | Public `leafToNodeIndex` helper                                                 | [`feat/leaf-to-node-index`][leaf]       | Fork only                                                   |
-| Numeric cipher suite IDs for provider lookup and ReInit                         | [`feat/custom-suite-reinit`][reinit]    | [PR #980](https://github.com/LukaJCB/ts-mls/pull/980) open  |
+| Numeric cipher suite IDs for ReInit                                             | Upstream main                           | [PR #980](https://github.com/LukaJCB/ts-mls/pull/980) merged |
+| Numeric cipher suite IDs for provider lookup                                    | `main`                                  | Fork only                                                   |
 | [Opt-in post-quantum cipher suites (draft-08)](docs/marmot-pq.md)               | [`feat/opt-in-pq-suites`][pq]           | [PR #981](https://github.com/LukaJCB/ts-mls/pull/981) draft |
 | Regression tests for zero-valued optional fields, including sender leaf 0       | [`test/optional-zero`][zero]            | Fix upstream, additional tests in this fork                 |
 
@@ -25,7 +26,6 @@ All changes below are included in this fork’s `main` branch.
 [context]: https://github.com/marmot-protocol/ts-mls/tree/feat/group-context-encoder
 [welcome]: https://github.com/marmot-protocol/ts-mls/tree/feat/welcome-group-info
 [leaf]: https://github.com/marmot-protocol/ts-mls/tree/feat/leaf-to-node-index
-[reinit]: https://github.com/marmot-protocol/ts-mls/tree/feat/custom-suite-reinit
 [pq]: https://github.com/marmot-protocol/ts-mls/tree/feat/opt-in-pq-suites
 [zero]: https://github.com/marmot-protocol/ts-mls/tree/test/optional-zero
 [codec]: https://github.com/marmot-protocol/ts-mls/tree/feat/ratchet-tree-codec
