@@ -61,6 +61,8 @@ export type ProcessMessageResult =
       kind: "newState"
       newState: ClientState
       actionTaken: IncomingMessageAction
+      /** Only on local removal. The proposals yield these extensions, but the removed member cannot confirm the new epoch. */
+      projectedExtensions?: GroupContext["extensions"]
       consumed: Uint8Array[]
       aad: Uint8Array
       senderLeafIndex: number | undefined
@@ -157,7 +159,7 @@ export async function processPrivateMessage(params: {
   } else if (result.content.content.contentType === contentTypes.commit) {
     if (result.content.auth.contentType !== result.content.content.contentType)
       throw new ValidationError("Received content as commit, but not auth")
-    const { newState, actionTaken, consumed } = await processCommit(
+    const { newState, actionTaken, consumed, projectedExtensions } = await processCommit(
       updatedState,
       result.content.content,
       result.content.auth,
@@ -172,6 +174,7 @@ export async function processPrivateMessage(params: {
       kind: "newState",
       newState,
       actionTaken,
+      ...(projectedExtensions !== undefined && { projectedExtensions }),
       consumed: [...result.consumed, ...consumed],
       aad: result.content.content.authenticatedData,
       senderLeafIndex: result.senderLeafIndex,
@@ -217,6 +220,8 @@ export async function processPrivateMessage(params: {
 export interface NewStateWithActionTaken {
   newState: ClientState
   actionTaken: IncomingMessageAction
+  /** Only on local removal. The proposals yield these extensions, but the removed member cannot confirm the new epoch. */
+  projectedExtensions?: GroupContext["extensions"]
   consumed: Uint8Array[]
   aad: Uint8Array
   sender: Sender
@@ -342,6 +347,11 @@ async function processCommit(
 
   if (result.needsUpdatePath && content.commit.path === undefined) throw new ValidationError("Update path is required")
 
+  const groupContextWithExtensions =
+    result.additionalResult.kind === "memberCommit" && result.additionalResult.extensions !== undefined
+      ? { ...state.groupContext, extensions: result.additionalResult.extensions }
+      : state.groupContext
+
   if (result.selfRemoved) {
     return {
       newState: {
@@ -350,17 +360,13 @@ async function processCommit(
         groupActiveState: { kind: "removedFromGroup" },
         unappliedProposals: {},
       },
+      projectedExtensions: groupContextWithExtensions.extensions,
       actionTaken: action,
       consumed: [],
       aad: content.authenticatedData,
       sender: content.sender,
     }
   }
-
-  const groupContextWithExtensions =
-    result.additionalResult.kind === "memberCommit" && result.additionalResult.extensions !== undefined
-      ? { ...state.groupContext, extensions: result.additionalResult.extensions }
-      : state.groupContext
 
   const proposalTouchedLeaves: LeafIndex[] = [...result.updatedLeaves, ...result.removedLeaves]
   const [pkp, commitSecret, newTreeHash, treeHashCache] = await applyTreeUpdate(

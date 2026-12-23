@@ -1240,6 +1240,7 @@ export interface NewStateWithActionTaken {
     consumed: Uint8Array[];
     // (undocumented)
     newState: ClientState;
+    projectedExtensions?: GroupContext["extensions"];
     // (undocumented)
     sender: Sender;
 }
@@ -1354,6 +1355,7 @@ export type ProcessMessageResult = {
     kind: "newState";
     newState: ClientState;
     actionTaken: IncomingMessageAction;
+    projectedExtensions?: GroupContext["extensions"];
     consumed: Uint8Array[];
     aad: Uint8Array;
     senderLeafIndex: number | undefined;

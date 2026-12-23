@@ -91,7 +91,7 @@ const removeBobCommitResult = await createCommit({
 aliceGroup = removeBobCommitResult.newState
 removeBobCommitResult.consumed.forEach(zeroOutUint8Array)
 
-// Bob processes the removal and is removed from the group (epoch 2)
+// Bob processes the removal without joining epoch 2
 const bobProcessRemoveResult = await processMessage({
   context,
   state: bobGroup,
@@ -108,3 +108,10 @@ bobProcessRemoveResult.consumed.forEach(zeroOutUint8Array)
 - After running this scenario, Alice remains in the group, and Bob is removed.
 - The group epoch increments with each commit, reflecting the addition and removal of members.
 - Bob's state will indicate he is no longer a member after processing the removal commit.
+
+When a commit removes the local member, the result includes `projectedExtensions`.
+These are the GroupContext extensions after applying the proposals, including any
+GroupContextExtensions proposal in the same commit. Bob can inspect them even
+though `bobGroup.groupContext` still describes epoch 1. Bob cannot derive epoch 2
+secrets or verify its confirmation tag, so the projection does not confirm that
+the remaining members accepted the commit.

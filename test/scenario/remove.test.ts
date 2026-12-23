@@ -68,6 +68,8 @@ test("recognizes removal when an Add in the same commit reuses the removed membe
 
   const removedBob = await processMessageEnsureNoMutation({ context, state: bobGroup, message: replacedBob.commit })
   expect(removedBob.newState.groupActiveState).toStrictEqual({ kind: "removedFromGroup" })
+  if (removedBob.kind !== "newState") throw new Error("Expected a commit result")
+  expect(removedBob.projectedExtensions).toStrictEqual(bobGroup.groupContext.extensions)
   await cannotMessageAnymore(removedBob.newState, impl)
   await testEveryoneCanMessageEveryone([replacedBob.newState, charlieGroup], impl)
 })

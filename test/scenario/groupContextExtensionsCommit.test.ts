@@ -373,6 +373,10 @@ async function groupContextExtensionsWithRemoveCommitTest(cipherSuite: Ciphersui
     state: bobGroup,
     message: removeAndGceCommit.commit,
   })
+  if (bobProcess.kind !== "newState" || charlieProcess.kind !== "newState") throw new Error("Expected commit results")
+  expect(bobProcess.projectedExtensions).toStrictEqual(aliceGroup.groupContext.extensions)
+  expect(bobProcess.newState.groupContext).toStrictEqual(bobGroup.groupContext)
+  expect(charlieProcess.projectedExtensions).toBeUndefined()
   bobGroup = bobProcess.newState
 
   expect(charlieGroup.keySchedule.epochAuthenticator).toStrictEqual(aliceGroup.keySchedule.epochAuthenticator)
