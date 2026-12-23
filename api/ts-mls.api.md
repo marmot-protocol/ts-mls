@@ -167,6 +167,11 @@ export interface Commit {
     proposals: ProposalOrRef[];
 }
 
+// @public
+export interface CommitProposal extends ProposalWithSender {
+    source: "reference" | "value";
+}
+
 // @public (undocumented)
 export type ContentTypeName = keyof typeof contentTypes;
 
@@ -867,7 +872,7 @@ export type IncomingMessageAction = "accept" | "reject";
 export type IncomingMessageCallback = (incoming: {
     kind: "commit";
     senderLeafIndex: LeafIndex | undefined;
-    proposals: ProposalWithSender[];
+    proposals: CommitProposal[];
 } | {
     kind: "proposal";
     proposal: ProposalWithSender;

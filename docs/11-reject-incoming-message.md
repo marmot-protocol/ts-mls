@@ -180,6 +180,7 @@ aliceCommitResult.consumedOnReject.forEach(zeroOutUint8Array)
 - The `callback` parameter in `processMessage` allows you to control whether to accept or reject each incoming message.
 - The return value of `processMessage` includes an `actionTaken` field that indicates whether the message was `"accept"` or `"reject"`, allowing you to verify the outcome.
 - Message rejection can be used to implement custom validation logic or access control policies.
+- For an incoming commit, each entry in `incoming.proposals` has a `source`. A `"reference"` resolves a previously received proposal and retains its original `senderLeafIndex`. A `"value"` carries the proposal inline and uses the committer’s `senderLeafIndex`. The source describes how the proposal was included even when both senders are the same.
 - Rejecting an incoming message preserves the current epoch and unapplied proposals. Always adopt the returned `newState` and zero `consumed`: decrypting a private message can advance its receive ratchet even when the callback rejects the message.
 
 ## Commit Acceptance and Rejection

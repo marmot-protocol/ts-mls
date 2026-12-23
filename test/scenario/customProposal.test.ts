@@ -133,12 +133,14 @@ async function customProposalTest(cipherSuite: CiphersuiteName) {
     }),
   ).rejects.toThrow(UsageError)
 
+  const inlineProposal: Proposal = { proposalType: customProposalType, proposalData: new Uint8Array([42]) }
   const createCommitResult = await createCommitEnsureNoMutation({
     context: {
       cipherSuite: impl,
       authService: unsafeTestingAuthenticationService,
     },
     state: aliceGroup,
+    extraProposals: [inlineProposal],
   })
 
   aliceGroup = createCommitResult.newState
@@ -152,7 +154,12 @@ async function customProposalTest(cipherSuite: CiphersuiteName) {
     message: createCommitResult.commit,
     callback: (p) => {
       if (p.kind !== "commit") throw new Error("Expected commit")
-      expect(p.proposals.map((p) => p.proposal)).toStrictEqual([customProposal])
+      expect(
+        p.proposals.map(({ source, senderLeafIndex, proposal }) => ({ source, senderLeafIndex, proposal })),
+      ).toStrictEqual([
+        { source: "reference", senderLeafIndex: bobGroup.privatePath.leafIndex, proposal: customProposal },
+        { source: "value", senderLeafIndex: aliceGroup.privatePath.leafIndex, proposal: inlineProposal },
+      ])
       return "accept"
     },
   })

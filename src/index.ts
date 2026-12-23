@@ -94,7 +94,12 @@ export {
 
 export { proposeAddExternal, proposeExternal } from "./externalProposal.js"
 
-export { acceptAll, type IncomingMessageAction, type IncomingMessageCallback } from "./incomingMessageAction.js"
+export {
+  acceptAll,
+  type CommitProposal,
+  type IncomingMessageAction,
+  type IncomingMessageCallback,
+} from "./incomingMessageAction.js"
 
 export { defaultProposalTypes, type DefaultProposalTypeName } from "./defaultProposalType.js"
 

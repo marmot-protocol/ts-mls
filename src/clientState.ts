@@ -1,3 +1,4 @@
+import type { CommitProposal } from "./incomingMessageAction.js"
 import { AuthenticatedContent, makeProposalRef } from "./authenticatedContent.js"
 import { CiphersuiteImpl } from "./crypto/ciphersuite.js"
 import { Hash } from "./crypto/hash.js"
@@ -68,7 +69,6 @@ import {
 import {
   UnappliedProposals,
   addUnappliedProposal,
-  ProposalWithSender,
   unappliedProposalsEncoder,
   unappliedProposalsDecoder,
 } from "./unappliedProposals.js"
@@ -307,7 +307,7 @@ export interface ApplyProposalsResult {
   needsUpdatePath: boolean
   additionalResult: ApplyProposalsData
   selfRemoved: boolean
-  allProposals: ProposalWithSender[]
+  allProposals: CommitProposal[]
   updatedLeaves: LeafIndex[]
   removedLeaves: LeafIndex[]
 }
@@ -317,9 +317,7 @@ type ApplyProposalsData =
   | { kind: "externalCommit"; externalInitSecret: Uint8Array; newMemberLeafIndex: LeafIndex }
   | { kind: "reinit"; reinit: Reinit }
 
-interface CommitProposals {
-  proposal: Proposal
-  senderLeafIndex: number | undefined
+interface CommitProposals extends CommitProposal {
   authenticated: boolean
 }
 
@@ -434,7 +432,12 @@ function preprocessProposals(
   for (const proposal of proposals) {
     if (proposal.proposalOrRefType === proposalOrRefTypes.proposal) {
       handleProposal(proposal.proposal, true)
-      allProposals.push({ proposal: proposal.proposal, senderLeafIndex: committerLeafIndex, authenticated: false })
+      allProposals.push({
+        proposal: proposal.proposal,
+        senderLeafIndex: committerLeafIndex,
+        source: "value",
+        authenticated: false,
+      })
     } else {
       const base64 = bytesToBase64(proposal.reference)
       if (!Object.hasOwn(unappliedProposals, base64))
@@ -442,7 +445,7 @@ function preprocessProposals(
       const p = unappliedProposals[base64]!
       hasReferences = true
       handleProposal(p.proposal, false, p.senderLeafIndex)
-      allProposals.push({ ...p, authenticated: true })
+      allProposals.push({ ...p, source: "reference", authenticated: true })
     }
   }
 
