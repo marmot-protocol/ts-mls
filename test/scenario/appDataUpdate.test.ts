@@ -191,6 +191,36 @@ test("Multiple AppDataUpdate proposals for the same component apply in order (la
   expect(dictionaryOf(bobGroup)).toStrictEqual([{ componentId, data: last }])
 })
 
+test("One callback selects a merge rule from the parent context on creation and receipt", async () => {
+  const impl = await getCiphersuiteImpl(defaultSuite)
+  const parents: ClientState["groupContext"][] = []
+  const config: ClientConfig = {
+    ...defaultClientConfig,
+    appDataUpdateCallback: (_id, current, updates, parent) => {
+      parents.push(parent)
+      const append = getAppDataDictionary(parent.extensions)?.some((entry) => entry.componentId === otherComponentId)
+      return append ? new Uint8Array([...(current ?? []), ...updates[0]!]) : updates[0]
+    },
+  }
+
+  for (const append of [true, false]) {
+    const entries = [{ componentId, data: new Uint8Array([1]) }]
+    if (append) entries.push({ componentId: otherComponentId, data: new Uint8Array([]) })
+    const { aliceGroup, bobGroup } = await setup(defaultSuite, impl, [makeAppDataDictionaryExtension(entries)], config)
+    const result = await commitAndProcess(
+      impl,
+      aliceGroup,
+      bobGroup,
+      [updateProposal(componentId, new Uint8Array([2]))],
+      config,
+    )
+    expect(parents.splice(0)).toEqual([aliceGroup.groupContext, bobGroup.groupContext])
+    const expected = new Uint8Array(append ? [1, 2] : [2])
+    expect(dictionaryOf(result.aliceGroup)?.[0]?.data).toEqual(expected)
+    expect(dictionaryOf(result.bobGroup)?.[0]?.data).toEqual(expected)
+  }
+})
+
 test("A custom appDataUpdateCallback controls how updates are applied", async () => {
   const impl = await getCiphersuiteImpl(defaultSuite)
 

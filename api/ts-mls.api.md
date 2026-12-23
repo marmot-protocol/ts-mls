@@ -33,7 +33,7 @@ export type AppDataUpdate = {
 };
 
 // @public
-export type AppDataUpdateCallback = (componentId: number, currentData: Uint8Array | undefined, updates: Uint8Array[]) => Uint8Array | undefined;
+export type AppDataUpdateCallback = (componentId: number, currentData: Uint8Array | undefined, updates: Uint8Array[], parentGroupContext: GroupContext) => Uint8Array | undefined;
 
 // @public (undocumented)
 export type AppDataUpdateOperationName = keyof typeof appDataUpdateOperations;

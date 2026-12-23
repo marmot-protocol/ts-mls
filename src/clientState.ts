@@ -676,6 +676,7 @@ export async function applyProposals(
         gceExtensions ?? state.groupContext.extensions,
         appDataUpdates,
         clientConfig.appDataUpdateCallback,
+        state.groupContext,
       )
   }
 

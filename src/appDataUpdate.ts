@@ -7,6 +7,7 @@ import {
   getAppDataDictionary,
   makeAppDataDictionaryExtension,
 } from "./appDataDictionary.js"
+import type { GroupContext } from "./groupContext.js"
 import { GroupContextExtension } from "./extension.js"
 import { ValidationError } from "./mlsError.js"
 
@@ -73,6 +74,7 @@ export const appDataUpdateDecoder: Decoder<AppDataUpdate> = flatMapDecoder(
  *
  * Receives the componentId, the current data stored for the component (or undefined
  * if no entry exists) and the update payloads for the component in commit order.
+ * The final argument is the group context before any proposals in this commit.
  * Returns the new data to store for the component, or undefined if the application
  * considers the updates invalid, which invalidates the whole proposal list.
  *
@@ -82,6 +84,7 @@ export type AppDataUpdateCallback = (
   componentId: number,
   currentData: Uint8Array | undefined,
   updates: Uint8Array[],
+  parentGroupContext: GroupContext,
 ) => Uint8Array | undefined
 
 /**
@@ -102,6 +105,7 @@ export function applyAppDataUpdates(
   extensions: GroupContextExtension[],
   updates: AppDataUpdate[],
   callback: AppDataUpdateCallback,
+  parentGroupContext: GroupContext,
 ): GroupContextExtension[] {
   const dictionary = [...(getAppDataDictionary(extensions) ?? [])]
 
@@ -131,6 +135,7 @@ export function applyAppDataUpdates(
         componentId,
         entryIndex === -1 ? undefined : dictionary[entryIndex]!.data,
         componentUpdates.flatMap((u) => (u.operation === "update" ? [u.update] : [])),
+        parentGroupContext,
       )
 
       if (newData === undefined)
