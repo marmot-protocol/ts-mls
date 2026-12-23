@@ -199,7 +199,7 @@ test("One callback selects a merge rule from the parent context on creation and 
     appDataUpdateCallback: (_id, current, updates, parent) => {
       parents.push(parent)
       const append = getAppDataDictionary(parent.extensions)?.some((entry) => entry.componentId === otherComponentId)
-      return append ? new Uint8Array([...(current ?? []), ...updates[0]!]) : updates[0]
+      return append === true ? new Uint8Array([...(current ?? []), ...updates[0]!]) : updates[0]
     },
   }
 
