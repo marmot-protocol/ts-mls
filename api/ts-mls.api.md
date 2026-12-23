@@ -1739,6 +1739,9 @@ export interface Signature {
 // @public (undocumented)
 export type SignatureAlgorithm = "Ed25519" | "Ed448" | "P256" | "P384" | "P521" | "ML-DSA-87" | "ML-DSA-65" | "ML-DSA-44";
 
+// @public
+export const signatureKeyEqualityConfig: KeyPackageEqualityConfig;
+
 // @public (undocumented)
 export interface SignatureKeyPair {
     // (undocumented)

@@ -123,3 +123,28 @@ const aliceGroup = await createGroup({
   privateKeyPackage: alice.privatePackage,
 })
 ```
+
+## Multiple devices sharing a credential
+
+By default, a KeyPackage matches an existing member if either the signature public key or the credential matches.
+If each device has its own signature key but shares an account credential, use `signatureKeyEqualityConfig` to identify clients by signature public key alone.
+All members should use the same policy when creating and processing commits. The Authentication Service still needs to verify each device's credential and signature key binding.
+
+```typescript
+import {
+  type ClientConfig,
+  defaultKeyRetentionConfig,
+  defaultLifetimeConfig,
+  defaultPaddingConfig,
+  signatureKeyEqualityConfig,
+} from "ts-mls"
+
+const clientConfig: ClientConfig = {
+  keyRetentionConfig: defaultKeyRetentionConfig,
+  lifetimeConfig: defaultLifetimeConfig,
+  paddingConfig: defaultPaddingConfig,
+  keyPackageEqualityConfig: signatureKeyEqualityConfig,
+}
+```
+
+Pass this configuration as `context.clientConfig`.

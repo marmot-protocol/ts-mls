@@ -17,12 +17,13 @@ import { createCustomCredential } from "../../src/customCredential.js"
 import { defaultCredentialTypes } from "../../src/defaultCredentialType.js"
 import { CustomExtension, makeCustomExtension } from "../../src/extension.js"
 import { LeafNode } from "../../src/leafNode.js"
-import { defaultCapabilities, proposeExternal } from "../../src/index.js"
+import { defaultCapabilities, proposeExternal, signatureKeyEqualityConfig } from "../../src/index.js"
 import { defaultProposalTypes } from "../../src/defaultProposalType.js"
 import { defaultExtensionTypes } from "../../src/defaultExtensionType.js"
 import { leafNodeSources } from "../../src/leafNodeSource.js"
 import { pskTypes } from "../../src/presharedkey.js"
-import { processKeyPackage } from "../../src/processMessages.js"
+import { defaultClientConfig } from "../../src/clientConfig.js"
+import { processKeyPackage, processMessage } from "../../src/processMessages.js"
 
 type CommitContext = MlsContext & { state: ClientState }
 
@@ -73,6 +74,29 @@ describe("Proposal Validation", () => {
       ),
     ).rejects.toThrow(new ValidationError("Commit cannot contain an Add proposal for someone already in the group"))
   })
+
+  test.concurrent.each(suites)(
+    "signature key equality allows another device with the same credential %s",
+    async (cs) => {
+      const { impl, aliceGroup, bobGroup, bob } = await setupThreeMembers(cs as CiphersuiteName)
+      const secondDevice = await generateKeyPackage({
+        credential: bob.publicPackage.leafNode.credential,
+        cipherSuite: impl,
+      })
+      const context = {
+        cipherSuite: impl,
+        authService: unsafeTestingAuthenticationService,
+        clientConfig: { ...defaultClientConfig, keyPackageEqualityConfig: signatureKeyEqualityConfig },
+      }
+      const { commit, newState } = await createCommitBase({
+        context,
+        state: aliceGroup,
+        extraProposals: [{ proposalType: defaultProposalTypes.add, add: { keyPackage: secondDevice.publicPackage } }],
+      })
+      const received = await processMessage({ context, state: bobGroup, message: commit })
+      expect(received.newState.groupContext).toStrictEqual(newState.groupContext)
+    },
+  )
 
   test.concurrent.each(suites)(
     "can't add groupContextExtensions with requiredCapabilities that members don't support %s",

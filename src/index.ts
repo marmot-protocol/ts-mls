@@ -120,7 +120,11 @@ export {
 
 export { type ClientConfig } from "./clientConfig.js"
 
-export { defaultKeyPackageEqualityConfig, type KeyPackageEqualityConfig } from "./keyPackageEqualityConfig.js"
+export {
+  defaultKeyPackageEqualityConfig,
+  signatureKeyEqualityConfig,
+  type KeyPackageEqualityConfig,
+} from "./keyPackageEqualityConfig.js"
 
 export { defaultKeyRetentionConfig, type KeyRetentionConfig } from "./keyRetentionConfig.js"
 
